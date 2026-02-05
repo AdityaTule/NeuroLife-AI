@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NeuroLife AI – Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <h1>NeuroLife AI</h1>
+    <button onclick="logout()">Logout</button>
+  </header>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT -->
+    <div class="left">
+
+      <div class="card highlight">
+        🧠 <span id="aiSummary">You completed 0 of 2 tasks today.</span>
+      </div>
+
+      <div class="card">
+        <h3>➕ Add Task</h3>
+        <div class="task-form">
+          <input id="taskInput" placeholder="What do you want to do?" />
+          <select id="priority">
+            <option>Low</option>
+            <option selected>Medium</option>
+            <option>High</option>
+          </select>
+          <input type="datetime-local" id="reminderAt" />
+          <button onclick="addTask()">Add</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📋 Your Tasks</h3>
+        <ul id="taskList"></ul>
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+
+      <div class="card">
+        <h3>📊 Daily Report</h3>
+        <pre id="reportText"></pre>
+        <button onclick="copyReport()">Copy Report</button>
+      </div>
+
+      <div class="card">
+        <h3>💬 AI Assistant</h3>
+        <div id="chatBox" class="chat-box">
+          <div class="ai">Hi 👋 I’m NeuroLife AI. Let’s plan your day.</div>
+        </div>
+        <div class="chat-input">
+          <input id="userInput" placeholder="Ask me anything..." />
+          <button onclick="sendMessage()">Send</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost:3000/api/tasks";
+const token = localStorage.getItem("token");
+if (!token) location = "index.html";
+
+let tasks = [];
+
+function logout() {
+  localStorage.removeItem("token");
+  location = "index.html";
+}
+
+async function loadTasks() {
+  const res = await fetch(API, { headers: { Authorization: token } });
+  tasks = await res.json();
+  renderTasks();
+  report();
+}
+
+function renderTasks() {
+  taskList.innerHTML = "";
+  tasks.forEach(t => {
+    const li = document.createElement("li");
+    li.className = t.priority.toLowerCase();
+    li.innerHTML = `
+      <span onclick="toggleTask('${t._id}')">${t.title}</span>
+      <span onclick="deleteTask('${t._id}')" class="x">✖</span>
+    `;
+    if (t.completed) li.classList.add("done");
+    taskList.appendChild(li);
+  });
+}
+
+function report() {
+  const done = tasks.filter(t => t.completed).length;
+  aiSummary.innerText = `You completed ${done} of ${tasks.length} tasks today.`;
+
+  reportText.textContent =
+`Date: ${new Date().toDateString()}
+Total: ${tasks.length}
+Completed: ${done}
+Pending: ${tasks.length - done}`;
+}
+
+async function addTask() {
+  if (!taskInput.value) return;
+
+  await fetch(API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: token
+    },
+    body: JSON.stringify({
+      title: taskInput.value,
+      priority: priority.value,
+      reminderAt: reminderAt.value || null
+    })
+  });
+
+  taskInput.value = "";
+  reminderAt.value = "";
+  loadTasks();
+}
+
+async function toggleTask(id) {
+  await fetch(API + "/" + id, {
+    method: "PUT",
+    headers: { Authorization: token }
+  });
+  loadTasks();
+}
+
+async function deleteTask(id) {
+  await fetch(API + "/" + id, {
+    method: "DELETE",
+    headers: { Authorization: token }
+  });
+  loadTasks();
+}
+
+function copyReport() {
+  navigator.clipboard.writeText(reportText.textContent);
+  alert("Report copied");
+}
+
+function sendMessage() {
+  const msg = userInput.value.trim();
+  if (!msg) return;
+
+  chatBox.innerHTML += `<div class="user">${msg}</div>`;
+  userInput.value = "";
+
+  setTimeout(() => {
+    chatBox.innerHTML += `<div class="ai">Focus on one task at a time 💪</div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }, 700);
+}
+
+loadTasks();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NeuroLife AI – Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="login-page">
+
+  <div class="login-card">
+    <h1>NeuroLife AI</h1>
+    <p class="tagline">
+      Your personal AI assistant for life planning & productivity
+    </p>
+
+    <div class="features">
+      🧠 Smart Planning • 🔔 Reminders • 💬 AI Assistant • 📊 Daily Reports
+    </div>
+
+    <h2>Welcome Back</h2>
+    <p class="sub">Login or create a new account</p>
+
+    <input id="name" placeholder="Full Name (for signup)">
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+
+    <div class="forgot">
+      <a href="javascript:void(0)">Forgot password?</a>
+    </div>
+
+    <button class="primary" onclick="signup()">Create Account</button>
+    <button class="secondary" onclick="login()">Login</button>
+
+    <p id="msg"></p>
+  </div>
+
+</div>
+
+<script>
+const API = "http://localhost:3000/api/auth";
+const msg = document.getElementById("msg");
+
+function showMsg(text, color="red") {
+  msg.innerText = text;
+  msg.style.color = color;
+}
+
+async function signup() {
+  const name = document.getElementById("name").value;
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  if (!name || !email || !password) {
+    showMsg("Please fill all fields");
+    return;
+  }
+
+  const res = await fetch(API + "/signup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, email, password })
+  });
+
+  const data = await res.json();
+  showMsg(data.message, data.success ? "lightgreen" : "red");
+}
+
+async function login() {
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    showMsg("Email and password required");
+    return;
+  }
+
+  const res = await fetch(API + "/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password })
+  });
+
+  const data = await res.json();
+
+  if (data.success) {
+    localStorage.setItem("token", data.token);
+    window.location.href = "dashboard.html";
+  } else {
+    showMsg(data.message);
+  }
+}
+
+/* FORGOT PASSWORD – UI ONLY */
+document.querySelector(".forgot a").addEventListener("click", () => {
+  showMsg(
+    "Password recovery via email will be available in a future update.",
+    "#38bdf8"
+  );
+});
+</script>
+
+</body>
+</html>
